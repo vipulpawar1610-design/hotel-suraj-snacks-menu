@@ -11,8 +11,12 @@ A mobile menu and ordering page for Hotel Suraj Snacks Centre.
 ## Change settings
 
 Open `index.html` and edit the SETTINGS block near the top of the `<script>`:
-phone number, UPI ID, default table, number of tables (`TABLES`), items not available today (`OFF`), photos, FSSAI number, and opening hours (`OPEN`, `CLOSE`) for the "Open now" line.
+phone number, UPI ID, default table, number of tables (`TABLES`), items not available today (`OFF`), photos (`PHOTOS`, files in `img/`), FSSAI number, and opening hours (`OPEN`, `CLOSE`) for the "Open now" line.
 
 ## Run
 
 Open `index.html` in any browser. No build step needed.
+
+## Photos
+
+Menu photos come from Wikimedia Commons under free licenses. See `credits.html` for the author and license of each one. To use your own photo, put it in `img/` and point the item to it in `PHOTOS`.
