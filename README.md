@@ -5,12 +5,12 @@ A mobile menu and ordering page for Hotel Suraj Snacks Centre.
 - Opens with a 4-second welcome screen showing the hotel name (tap to skip).
 - Tea, coffee, cold drinks and water by category, in English and Marathi.
 - Guests add items, see the total and the UPI ID, and send the order on WhatsApp.
-- Add `?table=5` to the link to set the table number.
+- Guests choose their table (1 to 12) before ordering. A link like `?table=5` picks the table for them.
 
 ## Change settings
 
 Open `index.html` and edit the SETTINGS block near the top of the `<script>`:
-phone number, UPI ID, default table, items not available today (`OFF`), photos and FSSAI number.
+phone number, UPI ID, default table, number of tables (`TABLES`), items not available today (`OFF`), photos and FSSAI number.
 
 ## Run
 

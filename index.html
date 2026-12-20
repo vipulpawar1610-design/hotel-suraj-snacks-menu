@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Hotel Suraj Snacks Centre</title>
-<meta name="description" content="A mobile menu and ordering page for a tea and snacks hotel. It opens with a full-screen welcome showing the hotel name for a few seconds, then lists tea, coffee and cold drinks by category. Guests add items, see the total and UPI payment ID, and send the order on WhatsApp. Available in English and Marathi.">
+<meta name="description" content="A mobile menu and ordering page for a tea and snacks hotel. It opens with a full-screen welcome showing the hotel name for a few seconds, then lists tea, coffee and cold drinks by category. Guests pick their table (1 to 12), add items, see the total and UPI payment ID, and send the order on WhatsApp. Available in English and Marathi.">
 <style>
 #splash{position:fixed;top:0;right:0;bottom:0;left:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px;color:#fff;cursor:pointer;background:radial-gradient(circle at 50% 40%,#c9561f,#7a2a0e 75%);transition:opacity .6s ease}
 #splash.out{opacity:0;pointer-events:none}
@@ -72,6 +72,9 @@ input{width:100%;height:50px;font-family:inherit;padding:12px;border-radius:10px
 .recent{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
 .chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 14px;font-size:14px;cursor:pointer}
 .chip.clr{color:var(--mute)}
+select{width:100%;height:50px;font-family:inherit;padding:0 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px;margin-bottom:8px}
+.tl{display:block;font-weight:700;font-size:15px;margin:0 0 6px}
+.tneed{color:var(--brand);font-weight:700;text-align:center;font-size:14px;margin:0 0 8px}
 .send{width:100%;border:none;border-radius:12px;background:#17803d;color:#fff;font-size:18px;font-weight:700;padding:14px;cursor:pointer}
 .send:disabled{opacity:.45;cursor:not-allowed}
 .empty{color:var(--mute);text-align:center;padding:8px}
@@ -118,10 +121,13 @@ input{width:100%;height:50px;font-family:inherit;padding:12px;border-radius:10px
     <div id="summary"></div>
     <div class="total"><span data-t="total"></span><span id="total">&#8377;0</span></div>
     <div class="note" style="margin:0 0 10px"><span data-t="pay"></span> <b>9623950647@okbizaxis</b></div>
+    <label class="tl" for="ctable" data-t="tsel"></label>
+    <select id="ctable"></select>
     <input id="cname" list="names" autocomplete="off" data-p="name">
     <datalist id="names"></datalist>
     <div class="recent" id="recent"></div>
     <textarea id="cinst" rows="3" maxlength="200" data-p="instr"></textarea>
+    <div class="tneed" id="tneed" data-t="tneed" hidden></div>
     <button class="send" id="send" disabled data-t="send"></button>
     <div class="note" data-t="note"></div>
   </section>
@@ -145,7 +151,8 @@ input{width:100%;height:50px;font-family:inherit;padding:12px;border-radius:10px
 /* ===== SETTINGS - change these ===== */
 var PHONE="919623950647";
 var UPI="9623950647@okbizaxis";
-var TABLE="1";
+var TABLE=""; /* leave empty: the guest picks a table (a ?table=N link picks it for them) */
+var TABLES=12; /* number of tables in the picker */
 var OFF=[];
 var PHOTOS={};
 var FSSAI="";
@@ -153,14 +160,14 @@ var FSSAI="";
 var RS="\u20B9";
 var lang="en";
 var tm=/[?&]table=(\d{1,2})/.exec(location.search);
-if(tm&&+tm[1]>0){TABLE=String(+tm[1])}
+if(tm&&+tm[1]>=1&&+tm[1]<=TABLES){TABLE=String(+tm[1])}
 var TX={
  en:{title:"Hotel Suraj Snacks Centre",tag:"Fresh tea \u2022 Coffee \u2022 Cold drinks \u2014 pick your items &amp; order on WhatsApp",how:"How to order",
   s1:"Tap a category box: Tea, Coffee, Special, Cold Beverages, Energy &amp; Beverages or Water. Tap All categories to go back.",
   s2:"Tap <b>+</b> to add an item. For Special Tea, Regular Coffee and Buttermilk, tap <b>Select</b> and choose your sugar or flavour option.",
   s3:"Check your items and the <b>Total</b> in the Your Order box.",
   s4:"Pay the total amount to the UPI ID shown there, using PhonePe, Google Pay, Paytm or any UPI app.",
-  s5:"Type your name (optional), tap <b>Order on WhatsApp</b>, check your order and tap <b>Confirm</b>, then press <b>Send</b> in WhatsApp.",
+  s5:"Choose your table number, type your name (optional), tap <b>Order on WhatsApp</b>, check your order and tap <b>Confirm</b>, then press <b>Send</b> in WhatsApp.",
   s6:"Wait at your table. Please show your payment screen to our staff when your order arrives.",
   order:"Your Order - Table {t}",empty:"No items selected yet",total:"Total",pay:"Pay to UPI ID:",
   name:"Your name (optional)",instr:"Instructions for your order (optional) - for example: less sugar, no ice, extra hot",
@@ -168,13 +175,14 @@ var TX={
   sel:"Select",back:"All categories",hide:"Hide",edit:"Edit",each:"each",clear:"Clear names",
   chk:"Check your order",editorder:"Edit order",copy:"Copy order",copied:"Copied!",confirm:"Confirm and send on WhatsApp",
   items:"Items",view:"View order",add:"Add",rem:"Remove",na:"Not available today",fssai:"FSSAI Lic. No.",
-  msgTitle:"New Order - Hotel Suraj Snacks Centre",msgId:"Order ID",msgDate:"Date",msgTotal:"Total",msgPay:"Pay to UPI ID:",msgShot:"Please show the payment screenshot to our staff.",msgName:"Name",msgInst:"Instructions",msgTable:"Table No"},
+  msgTitle:"New Order - Hotel Suraj Snacks Centre",msgId:"Order ID",msgDate:"Date",msgTotal:"Total",msgPay:"Pay to UPI ID:",msgShot:"Please show the payment screenshot to our staff.",msgName:"Name",msgInst:"Instructions",msgTable:"Table No",
+  tsel:"Your table number",tpick:"Choose table",tno:"Table",tneed:"Please choose your table before ordering"},
  mr:{title:"\u0939\u0949\u091F\u0947\u0932 \u0938\u0942\u0930\u091C \u0938\u094D\u0928\u0945\u0915\u094D\u0938 \u0938\u0947\u0902\u091F\u0930",tag:"\u0924\u093E\u091C\u093E \u091A\u0939\u093E \u2022 \u0915\u0949\u092B\u0940 \u2022 \u0925\u0902\u0921 \u092A\u0947\u092F\u0947 \u2014 \u0924\u0941\u092E\u091A\u0947 \u092A\u0926\u093E\u0930\u094D\u0925 \u0928\u093F\u0935\u0921\u093E \u0906\u0923\u093F WhatsApp \u0935\u0930 \u0911\u0930\u094D\u0921\u0930 \u0915\u0930\u093E",how:"\u0911\u0930\u094D\u0921\u0930 \u0915\u0936\u0940 \u0915\u0930\u093E\u0935\u0940",
   s1:"\u0935\u093F\u092D\u093E\u0917\u093E\u091A\u094D\u092F\u093E \u092C\u0949\u0915\u094D\u0938\u0935\u0930 \u0926\u093E\u092C\u093E: \u091A\u0939\u093E, \u0915\u0949\u092B\u0940, \u0938\u094D\u092A\u0947\u0936\u0932, \u0925\u0902\u0921 \u092A\u0947\u092F\u0947, \u090F\u0928\u0930\u094D\u091C\u0940 \u0906\u0923\u093F \u0936\u0940\u0924\u092A\u0947\u092F\u0947 \u0915\u093F\u0902\u0935\u093E \u092A\u093E\u0923\u0940. \u092E\u093E\u0917\u0947 \u091C\u093E\u0923\u094D\u092F\u093E\u0938\u093E\u0920\u0940 \u0938\u0930\u094D\u0935 \u0935\u093F\u092D\u093E\u0917 \u0926\u093E\u092C\u093E.",
   s2:"\u092A\u0926\u093E\u0930\u094D\u0925 \u091C\u094B\u0921\u0923\u094D\u092F\u093E\u0938\u093E\u0920\u0940 <b>+</b> \u0926\u093E\u092C\u093E. \u0938\u094D\u092A\u0947\u0936\u0932 \u091A\u0939\u093E, \u0938\u093E\u0927\u0940 \u0915\u0949\u092B\u0940 \u0906\u0923\u093F \u0924\u093E\u0915 \u092F\u093E\u0938\u093E\u0920\u0940 <b>\u0928\u093F\u0935\u0921\u093E</b> \u0926\u093E\u092C\u093E \u0906\u0923\u093F \u0938\u093E\u0916\u0930 \u0915\u093F\u0902\u0935\u093E \u091A\u0935\u0940\u091A\u093E \u092A\u0930\u094D\u092F\u093E\u092F \u0928\u093F\u0935\u0921\u093E.",
   s3:"\u0924\u0941\u092E\u091A\u0940 \u0911\u0930\u094D\u0921\u0930 \u092C\u0949\u0915\u094D\u0938\u092E\u0927\u094D\u092F\u0947 \u092A\u0926\u093E\u0930\u094D\u0925 \u0906\u0923\u093F <b>\u090F\u0915\u0942\u0923</b> \u0930\u0915\u094D\u0915\u092E \u0924\u092A\u093E\u0938\u093E.",
   s4:"\u0924\u093F\u0925\u0947 \u0926\u093E\u0916\u0935\u0932\u0947\u0932\u094D\u092F\u093E UPI \u0906\u092F\u0921\u0940\u0935\u0930 PhonePe, Google Pay, Paytm \u0915\u093F\u0902\u0935\u093E \u0915\u094B\u0923\u0924\u094D\u092F\u093E\u0939\u0940 UPI \u0905\u200D\u0945\u092A\u0928\u0947 \u090F\u0915\u0942\u0923 \u0930\u0915\u094D\u0915\u092E \u092D\u0930\u093E.",
-  s5:"\u0924\u0941\u092E\u091A\u0947 \u0928\u093E\u0935 \u0932\u093F\u0939\u093E (\u0910\u091A\u094D\u091B\u093F\u0915), <b>WhatsApp \u0935\u0930 \u0911\u0930\u094D\u0921\u0930 \u0915\u0930\u093E</b> \u0926\u093E\u092C\u093E, \u0911\u0930\u094D\u0921\u0930 \u0924\u092A\u093E\u0938\u0942\u0928 <b>\u092A\u0915\u094D\u0915\u0940 \u0915\u0930\u093E</b> \u0926\u093E\u092C\u093E \u0906\u0923\u093F WhatsApp \u092E\u0927\u094D\u092F\u0947 <b>Send</b> \u0926\u093E\u092C\u093E.",
+  s5:"\u0924\u0941\u092E\u091A\u093E \u091F\u0947\u092C\u0932 \u0928\u0902\u092C\u0930 \u0928\u093F\u0935\u0921\u093E, \u0924\u0941\u092E\u091A\u0947 \u0928\u093E\u0935 \u0932\u093F\u0939\u093E (\u0910\u091A\u094D\u091B\u093F\u0915), <b>WhatsApp \u0935\u0930 \u0911\u0930\u094D\u0921\u0930 \u0915\u0930\u093E</b> \u0926\u093E\u092C\u093E, \u0911\u0930\u094D\u0921\u0930 \u0924\u092A\u093E\u0938\u0942\u0928 <b>\u092A\u0915\u094D\u0915\u0940 \u0915\u0930\u093E</b> \u0926\u093E\u092C\u093E \u0906\u0923\u093F WhatsApp \u092E\u0927\u094D\u092F\u0947 <b>Send</b> \u0926\u093E\u092C\u093E.",
   s6:"\u0924\u0941\u092E\u091A\u094D\u092F\u093E \u091F\u0947\u092C\u0932\u0935\u0930 \u0925\u093E\u0902\u092C\u093E. \u0911\u0930\u094D\u0921\u0930 \u0906\u0932\u094D\u092F\u093E\u0935\u0930 \u0915\u0943\u092A\u092F\u093E \u0924\u0941\u092E\u091A\u0940 \u092A\u0947\u092E\u0947\u0902\u091F \u0938\u094D\u0915\u094D\u0930\u0940\u0928 \u0906\u092E\u091A\u094D\u092F\u093E \u0915\u0930\u094D\u092E\u091A\u093E\u0931\u094D\u092F\u093E\u0902\u0928\u093E \u0926\u093E\u0916\u0935\u093E.",
   order:"\u0924\u0941\u092E\u091A\u0940 \u0911\u0930\u094D\u0921\u0930 - \u091F\u0947\u092C\u0932 {t}",empty:"\u0905\u091C\u0942\u0928 \u0915\u094B\u0923\u0924\u093E\u0939\u0940 \u092A\u0926\u093E\u0930\u094D\u0925 \u0928\u093F\u0935\u0921\u0932\u0947\u0932\u093E \u0928\u093E\u0939\u0940",total:"\u090F\u0915\u0942\u0923",pay:"UPI \u0906\u092F\u0921\u0940\u0935\u0930 \u092A\u0948\u0938\u0947 \u092D\u0930\u093E:",
   name:"\u0924\u0941\u092E\u091A\u0947 \u0928\u093E\u0935 (\u0910\u091A\u094D\u091B\u093F\u0915)",instr:"\u0924\u0941\u092E\u091A\u094D\u092F\u093E \u0911\u0930\u094D\u0921\u0930\u0938\u093E\u0920\u0940 \u0938\u0942\u091A\u0928\u093E (\u0910\u091A\u094D\u091B\u093F\u0915) - \u0909\u0926\u093E. \u0915\u092E\u0940 \u0938\u093E\u0916\u0930, \u092C\u0930\u094D\u092B \u0928\u0915\u094B, \u091C\u093E\u0938\u094D\u0924 \u0917\u0930\u092E",
@@ -182,7 +190,8 @@ var TX={
   sel:"\u0928\u093F\u0935\u0921\u093E",back:"\u0938\u0930\u094D\u0935 \u0935\u093F\u092D\u093E\u0917",hide:"\u0932\u092A\u0935\u093E",edit:"\u092C\u0926\u0932\u093E",each:"\u092A\u094D\u0930\u0924\u094D\u092F\u0947\u0915\u0940",clear:"\u0928\u093E\u0935\u0947 \u092A\u0941\u0938\u093E",
   chk:"\u0924\u0941\u092E\u091A\u0940 \u0911\u0930\u094D\u0921\u0930 \u0924\u092A\u093E\u0938\u093E",editorder:"\u0911\u0930\u094D\u0921\u0930 \u092C\u0926\u0932\u093E",copy:"\u0911\u0930\u094D\u0921\u0930 \u0915\u0949\u092A\u0940 \u0915\u0930\u093E",copied:"\u0915\u0949\u092A\u0940 \u091D\u093E\u0932\u0947!",confirm:"\u092A\u0915\u094D\u0915\u0940 \u0915\u0930\u093E \u0906\u0923\u093F WhatsApp \u0935\u0930 \u092A\u093E\u0920\u0935\u093E",
   items:"\u092A\u0926\u093E\u0930\u094D\u0925",view:"\u0911\u0930\u094D\u0921\u0930 \u092A\u0939\u093E",add:"\u091C\u094B\u0921\u093E",rem:"\u0915\u092E\u0940 \u0915\u0930\u093E",na:"\u0906\u091C \u0909\u092A\u0932\u092C\u094D\u0927 \u0928\u093E\u0939\u0940",fssai:"FSSAI \u092A\u0930\u0935\u093E\u0928\u093E \u0915\u094D\u0930.",
-  msgTitle:"\u0928\u0935\u0940\u0928 \u0911\u0930\u094D\u0921\u0930 - \u0939\u0949\u091F\u0947\u0932 \u0938\u0942\u0930\u091C \u0938\u094D\u0928\u0945\u0915\u094D\u0938 \u0938\u0947\u0902\u091F\u0930",msgId:"\u0911\u0930\u094D\u0921\u0930 \u0906\u092F\u0921\u0940",msgDate:"\u0924\u093E\u0930\u0940\u0916",msgTotal:"\u090F\u0915\u0942\u0923",msgPay:"UPI \u0906\u092F\u0921\u0940\u0935\u0930 \u092A\u0948\u0938\u0947 \u092D\u0930\u093E:",msgShot:"\u0915\u0943\u092A\u092F\u093E \u092A\u0947\u092E\u0947\u0902\u091F \u0938\u094D\u0915\u094D\u0930\u0940\u0928\u0936\u0949\u091F \u0906\u092E\u091A\u094D\u092F\u093E \u0915\u0930\u094D\u092E\u091A\u093E\u0931\u094D\u092F\u093E\u0902\u0928\u093E \u0926\u093E\u0916\u0935\u093E.",msgName:"\u0928\u093E\u0935",msgInst:"\u0938\u0942\u091A\u0928\u093E",msgTable:"\u091F\u0947\u092C\u0932 \u0915\u094D\u0930\u092E\u093E\u0902\u0915"}
+  msgTitle:"\u0928\u0935\u0940\u0928 \u0911\u0930\u094D\u0921\u0930 - \u0939\u0949\u091F\u0947\u0932 \u0938\u0942\u0930\u091C \u0938\u094D\u0928\u0945\u0915\u094D\u0938 \u0938\u0947\u0902\u091F\u0930",msgId:"\u0911\u0930\u094D\u0921\u0930 \u0906\u092F\u0921\u0940",msgDate:"\u0924\u093E\u0930\u0940\u0916",msgTotal:"\u090F\u0915\u0942\u0923",msgPay:"UPI \u0906\u092F\u0921\u0940\u0935\u0930 \u092A\u0948\u0938\u0947 \u092D\u0930\u093E:",msgShot:"\u0915\u0943\u092A\u092F\u093E \u092A\u0947\u092E\u0947\u0902\u091F \u0938\u094D\u0915\u094D\u0930\u0940\u0928\u0936\u0949\u091F \u0906\u092E\u091A\u094D\u092F\u093E \u0915\u0930\u094D\u092E\u091A\u093E\u0931\u094D\u092F\u093E\u0902\u0928\u093E \u0926\u093E\u0916\u0935\u093E.",msgName:"\u0928\u093E\u0935",msgInst:"\u0938\u0942\u091A\u0928\u093E",msgTable:"\u091F\u0947\u092C\u0932 \u0915\u094D\u0930\u092E\u093E\u0902\u0915",
+  tsel:"\u0924\u0941\u092E\u091A\u093E \u091F\u0947\u092C\u0932 \u0928\u093F\u0935\u0921\u093E",tpick:"\u091F\u0947\u092C\u0932 \u0928\u093F\u0935\u0921\u093E",tno:"\u091F\u0947\u092C\u0932",tneed:"\u0911\u0930\u094D\u0921\u0930 \u0915\u0930\u0923\u094D\u092F\u093E\u092A\u0942\u0930\u094D\u0935\u0940 \u0915\u0943\u092A\u092F\u093E \u0924\u0941\u092E\u091A\u093E \u091F\u0947\u092C\u0932 \u0928\u093F\u0935\u0921\u093E"}
 };
 var MR={
  "Tea":"\u091A\u0939\u093E","Coffee":"\u0915\u0949\u092B\u0940","Special":"\u0938\u094D\u092A\u0947\u0936\u0932","Cold Beverages":"\u0925\u0902\u0921 \u092A\u0947\u092F\u0947","Energy & Beverages":"\u090F\u0928\u0930\u094D\u091C\u0940 \u0906\u0923\u093F \u0936\u0940\u0924\u092A\u0947\u092F\u0947","Water":"\u092A\u093E\u0923\u0940",
@@ -290,7 +299,8 @@ function summary(){
   var T=TX[lang],r=lines(),s=document.getElementById("summary");
   s.innerHTML=r.out.length?rowsHtml(r,T):'<div class="empty">'+T.empty+'</div>';
   document.getElementById("total").textContent=RS+r.total;
-  document.getElementById("send").disabled=!r.out.length;
+  document.getElementById("send").disabled=!r.out.length||!TABLE;
+  document.getElementById("tneed").hidden=!(r.out.length&&!TABLE);
   var cb=document.getElementById("cartbar");
   if(r.count>0){
     cb.hidden=false;
@@ -325,14 +335,21 @@ function applyLang(){
   document.documentElement.lang=lang;
   document.title=T.title;
   var a=document.querySelectorAll("[data-t]");
-  for(var i=0;i<a.length;i++){a[i].innerHTML=T[a[i].getAttribute("data-t")].replace("{t}",TABLE)}
+  for(var i=0;i<a.length;i++){a[i].innerHTML=T[a[i].getAttribute("data-t")].replace("{t}",TABLE||"-")}
   var p=document.querySelectorAll("[data-p]");
   for(var j=0;j<p.length;j++){p[j].placeholder=T[p[j].getAttribute("data-p")]}
   document.getElementById("l-en").className=lang==="en"?"on":"";
   document.getElementById("l-mr").className=lang==="mr"?"on":"";
+  fillTables(T);
   document.getElementById("foot").textContent=FSSAI?T.fssai+" "+FSSAI:"";
   showNames();
   render();
+}
+function fillTables(T){
+  var s=document.getElementById("ctable");s.innerHTML="";
+  var o=document.createElement("option");o.value="";o.textContent=T.tpick;s.appendChild(o);
+  for(var n=1;n<=TABLES;n++){o=document.createElement("option");o.value=String(n);o.textContent=T.tno+" "+n;s.appendChild(o)}
+  s.value=TABLE;
 }
 function pad(n){return n<10?"0"+n:""+n}
 function dayKey(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
@@ -371,7 +388,7 @@ function buildMsg(){
   return m;
 }
 function openOv(){
-  var T=TX[lang],r=lines();if(!r.out.length)return;
+  var T=TX[lang],r=lines();if(!r.out.length||!TABLE)return;
   pending=newPending();
   document.getElementById("ovsum").innerHTML=rowsHtml(r,T);
   document.getElementById("ovtot").textContent=RS+r.total;
@@ -394,6 +411,7 @@ function copyText(s,done){
 document.getElementById("l-en").onclick=function(){lang="en";applyLang()};
 document.getElementById("l-mr").onclick=function(){lang="mr";applyLang()};
 document.getElementById("send").onclick=openOv;
+document.getElementById("ctable").onchange=function(){TABLE=this.value;applyLang()};
 document.getElementById("ovedit").onclick=closeOv;
 document.getElementById("ov").onclick=function(e){if(e.target===this)closeOv()};
 document.onkeydown=function(e){if(e.key==="Escape")closeOv()};
