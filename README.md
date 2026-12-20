@@ -6,7 +6,7 @@ A mobile menu and ordering page for Hotel Suraj Snacks Centre.
 - Warm peach design: banner, category buttons at the top, item cards with an Add + button, and a footer with contact and payment options.
 - Tea, coffee, cold drinks and water by category, in English and Marathi.
 - Guests add items, see the total and the UPI ID, and send the order on WhatsApp.
-- Guests choose their table (1 to 12) before ordering. A link like `?table=5` picks the table for them.
+- Order of the page: hotel name, How to order, table buttons (1 to 8), then the menu categories. Guests must pick a table before ordering. A link like `?table=5` picks the table for them.
 
 ## Change settings
 
