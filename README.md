@@ -2,7 +2,8 @@
 
 A mobile menu and ordering page for Hotel Suraj Snacks Centre.
 
-- Opens with a 4-second welcome screen showing the hotel name (tap to skip).
+- Opens with a 4-second screen showing Welcome and the hotel name (tap to skip).
+- Clean black-and-white design: logo, category tabs at the top, items with the picture on the right.
 - Tea, coffee, cold drinks and water by category, in English and Marathi.
 - Guests add items, see the total and the UPI ID, and send the order on WhatsApp.
 - Guests choose their table (1 to 12) before ordering. A link like `?table=5` picks the table for them.
@@ -10,7 +11,7 @@ A mobile menu and ordering page for Hotel Suraj Snacks Centre.
 ## Change settings
 
 Open `index.html` and edit the SETTINGS block near the top of the `<script>`:
-phone number, UPI ID, default table, number of tables (`TABLES`), items not available today (`OFF`), photos and FSSAI number.
+phone number, UPI ID, default table, number of tables (`TABLES`), items not available today (`OFF`), photos, FSSAI number, and opening hours (`OPEN`, `CLOSE`) for the "Open now" line.
 
 ## Run
 
